@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="page-title"><div><h1>Model training</h1><p>Load a fitted classifier or train a fresh copy with the selected settings.</p></div></div>
+<div class="columns"><section>
+<form method="post" id="train"><div class="form-stack">
+<label>Classifier<select name="model" id="train-model">{{model_options(model)}}</select></label>
+<label>Training data<select name="data" id="train-scope">{% for k,v in datasets.items() %}<option value="{{k}}" {% if key==k %}selected{% endif %}>{{v}} · {{'{:,}'.format(sizes[k])}} rows</option>{% endfor %}</select></label></div>
+<div class="actions"><button class="btn primary" name="action" value="train">{{icon('cpu')}}Train model</button>
+<button class="btn" name="action" value="load">{{icon('archive')}}Load saved model</button></div>
+<p id="progress" role="status" hidden>Fitting the model and its preprocessing pipeline. Keep this tab open.</p></form>
+{% if message %}<div class="notice" role="status">{{message}}<a class="plain-link" href="/prediction?model={{model|urlencode}}&source={{source}}">Open prediction</a></div>{% endif %}
+<div class="note">{{icon('info',18)}}<span>The dataset selection applies to new training runs. Saved models use both hotels. A new fit stays in memory until restart and leaves the study results unchanged.</span></div>
+</section>
+<section>
+{% for n in scores.index %}<div data-parameters="{{n}}" {% if n!=model %}hidden{% endif %}>
+<h2>{{n}} settings</h2><p>{{tuning.loc[n,'configurations']|int}} configurations evaluated on five training folds.</p>
+{% for key,value in params[n].items() %}<div class="detail"><code>{{key.replace('model__','')}}</code><strong>{{value}}</strong></div>{% endfor %}
+<div class="stats"><div>Selected CV accuracy<strong>{{'%.2f%%'|format(100*scores.loc[n,'cv_accuracy'])}}</strong></div><div>Selected CV F1<strong>{{'%.4f'|format(scores.loc[n,'cv_f1'])}}</strong></div></div>
+<a class="plain-link" href="/evaluation?model={{n|urlencode}}">See evaluation</a></div>{% endfor %}</section></div>
+<section class="block"><h2>How the study trained the models</h2>
+<p>The notebook uses the same five stratified folds for every classifier. Each fold learns its medians, category indicators and any scaling from its own fitting rows. The 30% test partition stays out of the search. The button above repeats one fit using the chosen settings.</p></section>
+{% endblock %}

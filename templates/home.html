@@ -1,0 +1,36 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="page-title"><div><h1>Hotel booking cancellation</h1><p>Explore a reservation and see whether a model expects the guest to cancel.</p></div>
+<form class="picker" method="get"><label for="sample">Test booking</label><input type="number" id="sample" name="sample" min="1" max="{{size}}" value="{{sample}}" required>
+<span>of {{'{:,}'.format(size)}}</span><div><button type="button" data-step="-1" aria-label="Previous booking" {% if sample==1 %}disabled{% endif %}>{{icon('left')}}</button><button type="button" data-step="1" aria-label="Next booking" {% if sample==size %}disabled{% endif %}>{{icon('right')}}</button></div></form></div>
+<section class="hero">
+{% set kind = 'resort' if row.hotel=='Resort Hotel' else 'city' %}
+<figure><div class="scene">
+<img id="scene" src="/static/{{kind}}-room.jpg" alt="Illustrative hotel room" fetchpriority="high">
+<div class="switch"><button data-view="{{kind}}-room" aria-pressed="true">{{icon('photo',16)}}Room</button><button data-view="{{kind}}" aria-pressed="false">{{icon('home',16)}}Hotel</button></div>
+</div><figcaption>Illustrative {{row.hotel|lower}} photo. The original dataset identifies hotels by type only.</figcaption></figure>
+<div class="summary">
+<div class="row"><h2>Booking details</h2><button class="plain-link" data-open="details">All fields {{icon('expand',16)}}</button></div>
+<div class="context"><b>{{row.hotel}}</b><span>{{row.arrival_date_day_of_month}} {{row.arrival_date_month}} {{row.arrival_date_year}}</span></div>
+{% for field,label,unit,glyph in [('lead_time','Lead time','day','pulse'),('total_nights','Length of stay','night','home'),('total_guests','Guests','guest','users')] %}
+{% set value=row[field] %}{% set limit,bars=histograms[field] %}
+<div class="measurement"><div class="row"><span>{{icon(glyph,17)}}{{label}}</span>
+<strong>{% if value==value %}{{value|int}} {{unit}}{{'s' if value!=1 else ''}}{% else %}Unknown{% endif %}</strong></div>
+<div class="histogram" aria-label="Training distribution of {{label}}" role="img">{% for h in bars %}<i style="height:{{[h,3]|max}}%"></i>{% endfor %}
+{% if value==value %}<b style="left:{{[99.4,100*(value+0.5)/(limit+1)]|min}}%"></b>{% endif %}</div></div>
+{% endfor %}
+<small>The black lines mark this booking in the training distributions.</small>
+<div class="actions"><a class="btn primary" href="/prediction?sample={{sample}}">{{icon('scan')}}Predict cancellation</a><a class="plain-link" href="/prediction?sample={{sample}}#inputs">Edit booking</a></div>
+</div></section>
+<div class="analysis">
+<section><div class="row"><h2>Model comparison</h2><a class="plain-link" href="/evaluation">Full evaluation</a></div>
+<p>Ranked by cancellation F1 on the training folds.</p>
+<div class="scroll"><table><thead><tr><th>Model</th><th>CV F1</th><th>Test F1</th><th><select id="metric" aria-label="Comparison metric"><option value="accuracy">Test accuracy</option><option value="recall">Test recall</option><option value="precision">Precision</option><option value="auc">ROC AUC</option></select></th></tr></thead>
+<tbody>{% for n,s in scores.iterrows() %}<tr {% if n==best %}class="best"{% endif %}><th><a href="/evaluation?model={{n|urlencode}}">{{n}} {% if n==best %}{{icon('check',16)}}{% endif %}</a></th><td>{{'%.4f'|format(s.cv_f1)}}</td><td>{{'%.4f'|format(s.test_f1)}}</td><td class="metric" {% for m in ['accuracy','recall','precision','auc'] %}data-{{m}}="{{'%.4f'|format(s['test_'+m]) if m=='auc' else '%.2f%%'|format(100*s['test_'+m])}}" {% endfor %}>{{'%.2f%%'|format(s.test_accuracy*100)}}</td></tr>{% endfor %}</tbody></table></div></section>
+<section><div class="row"><h2>Booking outcomes</h2><a class="plain-link" href="/dataset">Dataset</a></div>
+<p>119,210 bookings across two hotels in Portugal.</p>
+{{distribution(119210,44199)}}
+<div class="note">{{icon('info',17)}}<span>The study includes no-shows in the canceled class. Similar bookings can appear in both partitions. <a href="/about">Study limitations</a></span></div></section></div>
+<dialog id="details"><div class="row"><h2>Booking {{sample}}</h2><button data-close aria-label="Close">{{icon('close')}}</button></div>
+{% for section,fields in groups.items() %}{% for f in fields %}<div class="detail"><span>{{labels.get(f,f.replace('_',' ').capitalize())}}</span><strong>{{row[f] if row[f]==row[f] else 'Unknown'}}</strong></div>{% endfor %}{% endfor %}</dialog>
+{% endblock %}

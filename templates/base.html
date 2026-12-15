@@ -1,0 +1,37 @@
+{% macro icon(key,size=19) -%}
+<svg width="{{size}}" height="{{size}}" class="icon" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-{{key}}"/></svg>
+{%- endmacro %}
+{% macro plot(key,caption) -%}
+<figure><button class="plot" data-enlarge aria-label="Enlarge {{caption}}"><img src="/figures/{{key}}.png" alt="{{caption}}" loading="lazy">{{icon('expand',17)}}</button><figcaption>{{caption}}</figcaption></figure>
+{%- endmacro %}
+{% macro distribution(n,canceled) %}
+<div class="balance">
+{% for text,value in [('Kept',n-canceled),('Canceled',canceled)] %}
+<div><span>{{text}}</span><span class="bar"><i style="width:{{100*value/n}}%"></i></span><b>{{'{:,}'.format(value)}}</b><b>{{'%.2f%%'|format(100*value/n)}}</b></div>
+{% endfor %}</div>{% endmacro %}
+{% macro model_options(chosen) %}{% for name in scores.index %}<option {% if name==chosen %}selected{% endif %}>{{name}}</option>{% endfor %}{% endmacro %}
+<!doctype html><html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{nav.get(request.endpoint)}} · HotelSense</title>
+<meta name="description" content="Explore hotel bookings, compare five classifiers and predict a cancellation with a fitted machine learning model.">
+<link rel="icon" href="/static/logo.svg"><link rel="stylesheet" href="/static/style.css">
+<script src="/static/app.js" defer></script>
+</head>
+<body>{% include 'icons.html' %}
+<a class="skip" href="#main">Skip to content</a>
+<header class="mast"><div class="width mast-inner">
+<a class="brand" href="/"><img src="/static/logo.svg" width="36" height="36" alt="">HotelSense</a>
+<nav id="nav" aria-label="Main navigation">{% for key,label in nav.items() %}<a href="{{url_for(key)}}" {% if request.endpoint==key %}aria-current="page"{% endif %}>{{label}}</a>{% endfor %}</nav>
+<div class="tools"><button data-open="source">{{icon('database',17)}}<span>Hotel bookings</span>{{icon('down',15)}}</button>
+<button data-open="help" aria-label="Quick guide">{{icon('help',21)}}</button>
+<button id="menu" aria-label="Menu" aria-expanded="false" aria-controls="nav">{{icon('menu',23)}}</button></div></div></header>
+<main class="width" id="main">{% block content %}{% endblock %}</main>
+<footer class="width"><span>HotelSense &nbsp; / &nbsp; Machine Learning 10672311</span><div><a href="/about">About this study</a><a href="{{repository}}" target="_blank" rel="noopener">GitHub</a></div></footer>
+<dialog id="source"><div class="row"><h2>Choose a dataset</h2><button aria-label="Close" data-close>{{icon('close')}}</button></div><p>Explore the complete study or select bookings for one hotel type.</p>
+{% for k,v in datasets.items() %}<a href="/dataset?data={{k}}" class="choice">{{icon('database')}}{{v}} {{icon('right')}}</a>{% endfor %}</dialog>
+<dialog id="help"><div class="row"><h2>Quick guide</h2><button data-close aria-label="Close">{{icon('close')}}</button></div>
+<p>Choose a test booking on Home. Open Prediction to change its details and run a model.</p><p>Training lets you load a saved classifier or fit a separate model on the selected training rows.</p><p>Evaluation always shows the original study results. The positive class includes cancellations and no-shows.</p>
+<a class="btn primary" href="/prediction">Try a prediction</a></dialog>
+<dialog id="viewer"><div class="row"><h2>Chart</h2><button data-close aria-label="Close">{{icon('close')}}</button></div><img alt="Expanded chart"></dialog>
+</body></html>
