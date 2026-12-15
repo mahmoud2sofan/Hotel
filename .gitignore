@@ -10,3 +10,4 @@ models/best_model.joblib
 tables/
 cleaning_summary.csv
 .forest/
+browser/dist/
