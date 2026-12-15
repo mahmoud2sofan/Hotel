@@ -1,0 +1,7 @@
+file,same_columns,same_labels,checked_rows
+Gaussian NB,True,True,35763
+Decision Tree,True,True,35763
+Random Forest,True,True,35763
+XGBoost,True,True,35763
+SVM,True,True,35763
+best_model,True,True,35763

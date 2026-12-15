@@ -1,0 +1,12 @@
+.venv/
+.env
+.env.*
+__pycache__/
+.ipynb_checkpoints/
+*.py[cod]
+.DS_Store
+data/cleaned.csv
+models/best_model.joblib
+tables/
+cleaning_summary.csv
+.forest/

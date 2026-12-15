@@ -1,0 +1,31 @@
+{
+  "Gaussian NB": {
+    "model__var_smoothing": 1.0
+  },
+  "Decision Tree": {
+    "model__class_weight": "balanced",
+    "model__criterion": "gini",
+    "model__max_depth": null,
+    "model__min_samples_leaf": 1,
+    "model__min_samples_split": 2
+  },
+  "Random Forest": {
+    "model__class_weight": null,
+    "model__max_depth": null,
+    "model__max_features": "sqrt",
+    "model__min_samples_leaf": 1,
+    "model__n_estimators": 100
+  },
+  "XGBoost": {
+    "model__colsample_bytree": 1.0,
+    "model__learning_rate": 0.15,
+    "model__max_depth": 9,
+    "model__min_child_weight": 1,
+    "model__n_estimators": 300,
+    "model__subsample": 1.0
+  },
+  "SVM": {
+    "model__C": 1,
+    "model__class_weight": null
+  }
+}
