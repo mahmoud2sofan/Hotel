@@ -24,12 +24,12 @@
 </div></section>
 <div class="analysis">
 <section><div class="row"><h2>Model comparison</h2><a class="plain-link" href="/evaluation">Full evaluation</a></div>
-<p>Ranked by cancellation F1 on the training folds.</p>
-<div class="scroll"><table><thead><tr><th>Model</th><th>CV F1</th><th>Test F1</th><th><select id="metric" aria-label="Comparison metric"><option value="accuracy">Test accuracy</option><option value="recall">Test recall</option><option value="precision">Precision</option><option value="auc">ROC AUC</option></select></th></tr></thead>
-<tbody>{% for n,s in scores.iterrows() %}<tr {% if n==best %}class="best"{% endif %}><th><a href="/evaluation?model={{n|urlencode}}">{{n}} {% if n==best %}{{icon('check',16)}}{% endif %}</a></th><td>{{'%.4f'|format(s.cv_f1)}}</td><td>{{'%.4f'|format(s.test_f1)}}</td><td class="metric" {% for m in ['accuracy','recall','precision','auc'] %}data-{{m}}="{{'%.4f'|format(s['test_'+m]) if m=='auc' else '%.2f%%'|format(100*s['test_'+m])}}" {% endfor %}>{{'%.2f%%'|format(s.test_accuracy*100)}}</td></tr>{% endfor %}</tbody></table></div></section>
+<p>Ranked by the average of accuracy and cancellation F1 on the training folds.</p>
+<div class="scroll"><table><thead><tr><th>Model</th><th>CV average</th><th>Test F1</th><th><select id="metric" aria-label="Comparison metric"><option value="accuracy">Test accuracy</option><option value="recall">Test recall</option><option value="precision">Precision</option><option value="auc">ROC AUC</option></select></th></tr></thead>
+<tbody>{% for n,s in scores.iterrows() %}<tr {% if n==best %}class="best"{% endif %}><th><a href="/evaluation?model={{n|urlencode}}">{{n}} {% if n==best %}{{icon('check',16)}}{% endif %}</a></th><td>{{'%.4f'|format(s.combined)}}</td><td>{{'%.4f'|format(s.test_f1)}}</td><td class="metric" {% for m in ['accuracy','recall','precision','auc'] %}data-{{m}}="{{'%.4f'|format(s['test_'+m]) if m=='auc' else '%.2f%%'|format(100*s['test_'+m])}}" {% endfor %}>{{'%.2f%%'|format(s.test_accuracy*100)}}</td></tr>{% endfor %}</tbody></table></div></section>
 <section><div class="row"><h2>Booking outcomes</h2><a class="plain-link" href="/dataset">Dataset</a></div>
-<p>119,210 bookings across two hotels in Portugal.</p>
-{{distribution(119210,44199)}}
+<p>84,209 bookings across two hotels in Portugal.</p>
+{{distribution(84209,23443)}}
 <div class="note">{{icon('info',17)}}<span>The study includes no-shows in the canceled class. Similar bookings can appear in both partitions. <a href="/about">Study limitations</a></span></div></section></div>
 <dialog id="details"><div class="row"><h2>Booking {{sample}}</h2><button data-close aria-label="Close">{{icon('close')}}</button></div>
 {% for section,fields in groups.items() %}{% for f in fields %}<div class="detail"><span>{{labels.get(f,f.replace('_',' ').capitalize())}}</span><strong>{{row[f] if row[f]==row[f] else 'Unknown'}}</strong></div>{% endfor %}{% endfor %}</dialog>

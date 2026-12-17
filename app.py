@@ -2,6 +2,7 @@
 from calendar import month_name
 from datetime import date
 from functools import lru_cache
+import base64
 import json
 import os
 from pathlib import Path
@@ -11,7 +12,7 @@ from time import perf_counter
 import joblib
 import numpy as np
 import pandas as pd
-from flask import Flask, abort, render_template, request, send_from_directory
+from flask import Flask, abort, render_template, request, Response
 from sklearn.base import clone
 
 root = Path(__file__).resolve().parent
@@ -21,24 +22,27 @@ nav = {'home': 'Home', 'dataset': 'Dataset', 'training': 'Training',
        'evaluation': 'Evaluation', 'prediction': 'Prediction',
        'importance': 'Feature importance', 'about': 'About'}
 datasets = {'all': 'All hotels', 'city': 'City Hotel', 'resort': 'Resort Hotel'}
-results = root / 'results'
-scores = pd.read_csv(results / 'comparison.csv', index_col='model').sort_values('cv_f1', ascending=False)
-tuning = pd.read_csv(results / 'tuned_cv.csv', index_col='model')
-params = json.loads((results / 'best_parameters.json').read_text())
-best = (results / 'winner.txt').read_text().strip()
-importance_data = pd.read_csv(results / 'feature_importance.csv').head(12)
-counts = pd.read_csv(results / 'confusion_counts.csv', index_col='model')
-train = pd.read_csv(root / 'data/train.csv')
-test = pd.read_csv(root / 'data/test.csv')
+study = json.loads((root / 'models/study.json').read_text())
+scores = pd.DataFrame.from_dict(study['models'], orient='index').sort_values('combined', ascending=False)
+params = scores.pop('parameters').to_dict()
+counts = pd.DataFrame(scores.pop('counts').to_dict()).T
+best = scores.index[0]
+importance_data = pd.DataFrame(study['importance'])
+ids = {'agent': str, 'company': str}
+train = pd.read_csv(root / 'data/train.csv', dtype=ids)
+test = pd.read_csv(root / 'data/test.csv', dtype=ids)
 features = train.columns.drop('is_canceled').tolist()
 groups = {
     'Stay': ['hotel','arrival_date_year','arrival_date_month','arrival_date_day_of_month',
              'lead_time','reserved_room_type','stays_in_week_nights','stays_in_weekend_nights'],
     'Guests and history': ['adults','children','babies','country','is_repeated_guest',
                            'previous_cancellations','previous_bookings_not_canceled'],
-    'Booking details': ['market_segment','distribution_channel','customer_type','meal']
+    'Booking details': ['market_segment','distribution_channel','customer_type','meal',
+                        'arrival_date_week_number','deposit_type','adr','agent','company']
 }
-labels = {'arrival_date_year':'Arrival year', 'arrival_date_month':'Arrival month',
+labels = {'adr':'Average daily rate (€)', 'arrival_date_week_number':'Recorded arrival week',
+          'agent':'Agent ID (0 if missing)', 'company':'Company ID (0 if missing)',
+          'arrival_date_year':'Arrival year', 'arrival_date_month':'Arrival month',
           'arrival_date_day_of_month':'Arrival day', 'lead_time':'Lead time (days)',
           'reserved_room_type':'Reserved room', 'stays_in_week_nights':'Weeknights',
           'stays_in_weekend_nights':'Weekend nights', 'previous_cancellations':'Prior cancellations',
@@ -50,6 +54,7 @@ options['country'].append('Unknown')
 options['is_repeated_guest'] = [0,1]
 options['arrival_date_year'] = [2015,2016,2017]
 maximum = {f:int(max(train[f].max(), test[f].max())) for f in train.select_dtypes('number')}
+maximum['adr'] = 1000
 maximum['arrival_date_day_of_month'] = 31
 histograms = {}
 for field, limit in [('lead_time',365),('total_nights',20),('total_guests',10)]:
@@ -84,6 +89,8 @@ def choice(field, choices, default):
 
 @lru_cache(maxsize=5)
 def load_model(name):
+    if name == 'Naive Bayes':
+        name = 'Gaussian NB'
     model = joblib.load(root / 'models' / (name.replace(' ','_')+'.joblib'))
     if name in ['Random Forest','XGBoost']:
         model.named_steps['model'].set_params(n_jobs=1)
@@ -99,11 +106,18 @@ def parse_booking(form):
                 raise ValueError('Choose a value from each list.')
             if field == 'children' and value == '':
                 value = np.nan
+            elif field == 'adr':
+                try:
+                    value = float(value)
+                except ValueError:
+                    raise ValueError('Enter a numeric daily rate.') from None
+                if not 0 <= value <= 1000:
+                    raise ValueError('Daily rate must be between 0 and 1000.')
             elif train[field].dtype != 'object':
                 if not value.isascii() or not value.isdigit() or len(value) > 4:
                     raise ValueError('Enter whole numbers for the booking counts.')
                 value = int(value)
-                if value > maximum[field]:
+                if value > maximum[field] or (field == 'arrival_date_week_number' and value < 1):
                     raise ValueError('A count exceeds the range used in this study.')
             booking[field] = value
     try:
@@ -145,7 +159,9 @@ def health():
 
 @app.get('/figures/<filename>')
 def figure(filename):
-    return send_from_directory(root/'figures', filename)
+    if not filename.endswith('.png') or filename[:-4] not in study['figures']:
+        abort(404)
+    return Response(base64.b64decode(study['figures'][filename[:-4]]), mimetype='image/png')
 
 
 @app.get('/')
@@ -178,7 +194,7 @@ def training():
         action = choice('action',['train','load'],'load')
         if action == 'load':
             load_model(name)
-            message = f'{name} loaded from the saved study. It was trained on all 83,447 training bookings.'
+            message = f'{name} loaded from the saved study. It was trained on all {len(train):,} training bookings.'
         elif not train_lock.acquire(blocking=False):
             message = 'A training run is already in progress. Try again when it finishes.'
         else:
@@ -192,14 +208,14 @@ def training():
             finally:
                 train_lock.release()
     return render_template('training.html', model=name, key=key, sizes={k:len(subset(train,k)) for k in datasets},
-                           message=message, source=source, tuning=tuning, params=params)
+                           message=message, source=source, tuning=scores, params=params)
 
 
 @app.get('/evaluation')
 def evaluation():
     name = choice('model',scores.index,best)
     return render_template('evaluation.html', model=name, metric=scores.loc[name],
-                           cm=counts.loc[name], file=name.replace(' ','_'), tuning=tuning)
+                           cm=counts.loc[name], file=name.replace(' ','_'), tuning=scores)
 
 
 @app.route('/prediction',methods=['GET','POST'])

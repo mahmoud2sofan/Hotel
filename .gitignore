@@ -11,3 +11,4 @@ tables/
 cleaning_summary.csv
 .forest/
 browser/dist/
+outputs/

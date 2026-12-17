@@ -8,7 +8,8 @@
 <fieldset><legend>{{group}}</legend><div class="fields">
 {% for col in fields %}<label>{{labels.get(col,col.replace('_',' ').capitalize())}}
 {% if col in options %}<select name="{{col}}">{% for value in options[col] %}<option value="{{value}}" {% if row[col]|string==value|string %}selected{% endif %}>{{ ('Yes' if value else 'No') if col=='is_repeated_guest' else value }}</option>{% endfor %}</select>
-{% else %}<input type="number" name="{{col}}" value="{{row[col]|int if row[col]==row[col] and row[col]!='' else ''}}" min="{{1 if col=='arrival_date_day_of_month' else 0}}" max="{{maximum[col]}}" {% if col!='children' %}required{% else %}placeholder="Unknown"{% endif %}>{% endif %}
+{% elif col=='adr' %}<input type="number" name="adr" value="{{row.adr}}" min="0" max="1000" step="any" required>
+{% else %}<input type="number" name="{{col}}" value="{{row[col]|int if row[col]==row[col] and row[col]!='' else ''}}" min="{{1 if col in ['arrival_date_day_of_month','arrival_date_week_number'] else 0}}" max="{{maximum[col]}}" {% if col!='children' %}required{% else %}placeholder="Unknown"{% endif %}>{% endif %}
 </label>{% endfor %}</div></fieldset>{% endfor %}
 </div><aside class="predict-panel"><h2>Prediction</h2>
 <label>Classifier<select name="model" id="predict-model">{{model_options(model)}}</select></label>
@@ -24,5 +25,5 @@
 <button class="btn primary" id="run">{{icon('scan')}}Predict cancellation</button>
 <a class="plain-link" href="/prediction?sample={{sample}}&model={{model|urlencode}}">Reset to booking {{sample}}</a>
 </aside></div></form>
-<div class="note">{{icon('info',18)}}<span>The form adds guests and nights automatically. Leave children blank if unknown. The study uses historical dates only. The final outcome is never supplied to the model.</span></div>
+<div class="note">{{icon('info',18)}}<span>The form adds guests and nights automatically. Check the recorded week when editing dates. Leave children blank if unknown. The study uses historical dates only. The final outcome is never supplied to the model.</span></div>
 {% endblock %}

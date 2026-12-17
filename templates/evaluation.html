@@ -1,15 +1,15 @@
 {% extends 'base.html' %}{% block content %}
-<div class="page-title"><div><h1>Model evaluation</h1><p>Five-fold validation on 83,447 training bookings and a final test on 35,763 bookings.</p></div>
+<div class="page-title"><div><h1>Model evaluation</h1><p>Five-fold validation on 58,946 training bookings and a final test on 25,263 bookings.</p></div>
 <form method="get"><select name="model" aria-label="Evaluated classifier" data-submit>{{model_options(model)}}</select></form></div>
 <section><div class="row"><h2>{{model}}</h2><a class="plain-link" href="/prediction?model={{model|urlencode}}">Try this model</a></div>
 <div class="stats metrics">{% for label,key in [('CV accuracy','cv_accuracy'),('CV F1','cv_f1'),('Test accuracy','test_accuracy'),('Precision','test_precision'),('Recall','test_recall'),('Test F1','test_f1'),('ROC AUC','test_auc')] %}<div>{{label}}<strong>{{'%.4f'|format(metric[key]) if key.endswith(('auc','f1')) else '%.2f%%'|format(metric[key]*100)}}</strong>{% if key.startswith('cv_') %}<small>± {{'%.4f'|format(metric[key+'_sd'])}}</small>{% endif %}</div>{% endfor %}</div>
 <div class="plots">{{plot(file+'_matrix','Confusion matrix for '+model)}}{{plot(file+'_roc','ROC curve for '+model)}}</div>
-<div class="note">{{icon('info',18)}}<span>{{model}} identified {{'{:,}'.format(cm.TP)}} of 13,260 cancellations. It missed {{'{:,}'.format(cm.FN)}} and raised {{'{:,}'.format(cm.FP)}} false alarms. Precision, recall and F1 refer to cancellations.</span></div></section>
+<div class="note">{{icon('info',18)}}<span>{{model}} identified {{'{:,}'.format(cm.TP)}} of 7,033 cancellations. It missed {{'{:,}'.format(cm.FN)}} and raised {{'{:,}'.format(cm.FP)}} false alarms. Precision, recall and F1 refer to cancellations.</span></div></section>
 <section class="block"><h2>All five saved classifiers</h2>
 <div class="scroll"><table><thead><tr>{% for label in ['Model','CV accuracy ± SD','CV F1 ± SD','Test accuracy','Precision','Recall','F1','AUC'] %}<th>{{label}}</th>{% endfor %}</tr></thead><tbody>
 {% for n,s in scores.iterrows() %}<tr {% if n==best %}class="best"{% endif %}><th><a href="/evaluation?model={{n|urlencode}}">{{n}}</a></th>
 <td>{{'%.4f ± %.4f'|format(s.cv_accuracy,s.cv_accuracy_sd)}}</td><td>{{'%.4f ± %.4f'|format(s.cv_f1,s.cv_f1_sd)}}</td>
 {% for k in ['accuracy','precision','recall','f1','auc'] %}<td>{{'%.4f'|format(s['test_'+k])}}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div>
-<p>Random Forest led on cancellation F1 among models within one percentage point of the highest mean CV accuracy. The selection preceded the test comparison.</p></section>
+<p>Random Forest had the highest average of CV accuracy and cancellation F1. The selection preceded the test comparison.</p></section>
 <div class="plots">{{plot('roc_all','ROC curves across decision thresholds')}}{{plot('generalization','Training, validation and test scores')}}</div>
 {% endblock %}

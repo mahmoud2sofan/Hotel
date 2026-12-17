@@ -1,11 +1,11 @@
 {% extends 'base.html' %}{% block content %}
 <div class="page-title"><div><h1>About HotelSense</h1><p>An-Najah National University · Machine Learning 10672311 · Fall 2026</p></div><a class="btn" href="{{repository}}" target="_blank" rel="noopener">Source on GitHub</a></div>
 <div class="columns"><section class="prose"><h2>What does a cancellation cost?</h2>
-<p>A missed cancellation can leave a hotel expecting guests who never arrive. A false alarm can prompt unnecessary action on a booking that will be kept. The study weighs both errors through cancellation F1.</p>
+<p>A missed cancellation can leave a hotel expecting guests who never arrive. A false alarm can prompt unnecessary action on a booking that will be kept. The study averages accuracy and cancellation F1 on validation folds.</p>
 <h3>Where the bookings came from</h3>
 <p>Antonio, de Almeida and Nunes published the <a href="https://doi.org/10.1016/j.dib.2018.11.126" rel="noopener" target="_blank">Hotel booking demand datasets</a>. The two Portuguese hotels recorded arrivals between July 2015 and August 2017.</p>
-<h3>What the model knows</h3><p>We use booking details and previous history. We excluded final status, room assignment, later requests, realized room charges and payment-derived deposit types.</p></section>
-<section class="prose"><h2>How reliable are these results?</h2><p>Five classifiers used the same stratified folds. The selected forest scored 84.80% accuracy on 35,763 test bookings. Decision Tree found more cancellations but raised more false alarms.</p>
-<h3>Repeated bookings</h3><p>There is no booking ID. We retained repeated profiles because separate rooms can look identical. Of the test rows, 11,062 exactly match a source row in training. Earlier experiments also used this source.</p>
+<h3>What the model knows</h3><p>We use booking details and previous history. We excluded final status, room assignment, booking changes and special requests. Daily rate and deposit type are included.</p></section>
+<section class="prose"><h2>How reliable are these results?</h2><p>Five classifiers used the same stratified folds. The selected forest scored 77.65% accuracy on 25,263 test bookings. XGBoost achieved higher accuracy but missed more cancellations.</p>
+<h3>Repeated bookings</h3><p>There is no booking ID. We removed repeated rows including the label. Separate bookings can look identical, and 409 groups of identical inputs have conflicting labels. Earlier experiments also used this source.</p>
 <h3>Historical limits</h3><p>The extract may include edits made after the original reservation. New bookings captured at entry would be needed to measure future performance. This app is an educational demonstration.</p></section></div>
 {% endblock %}
