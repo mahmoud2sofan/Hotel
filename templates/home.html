@@ -10,7 +10,7 @@
 <div class="switch"><button data-view="{{kind}}-room" aria-pressed="true">{{icon('photo',16)}}Room</button><button data-view="{{kind}}" aria-pressed="false">{{icon('home',16)}}Hotel</button></div>
 </div><figcaption>Illustrative {{row.hotel|lower}} photo. The original dataset identifies hotels by type only.</figcaption></figure>
 <div class="summary">
-<div class="row"><h2>Booking details</h2><button class="plain-link" data-open="details">All fields {{icon('expand',16)}}</button></div>
+<div class="row"><h2>Booking details</h2><button class="plain-link" data-open="details">Booking inputs {{icon('expand',16)}}</button></div>
 <div class="context"><b>{{row.hotel}}</b><span>{{row.arrival_date_day_of_month}} {{row.arrival_date_month}} {{row.arrival_date_year}}</span></div>
 {% for field,label,unit,glyph in [('lead_time','Lead time','day','pulse'),('total_nights','Length of stay','night','home'),('total_guests','Guests','guest','users')] %}
 {% set value=row[field] %}{% set limit,bars=histograms[field] %}

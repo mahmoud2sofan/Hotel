@@ -1,8 +1,9 @@
 """HotelSense — interactive companion to the two executed notebooks."""
 from calendar import month_name
-from datetime import date
-from functools import lru_cache
+from datetime import date, timedelta
+from tempfile import TemporaryDirectory
 import base64
+import zlib
 import json
 import os
 from pathlib import Path
@@ -38,9 +39,10 @@ groups = {
     'Guests and history': ['adults','children','babies','country','is_repeated_guest',
                            'previous_cancellations','previous_bookings_not_canceled'],
     'Booking details': ['market_segment','distribution_channel','customer_type','meal',
-                        'arrival_date_week_number','deposit_type','adr','agent','company']
+                        'total_of_special_requests','deposit_type','adr','agent','company']
 }
-labels = {'adr':'Average daily rate (€)', 'arrival_date_week_number':'Recorded arrival week',
+labels = {'total_of_special_requests':'Special requests (count)',
+          'adr':'Average daily rate (€)', 'arrival_date_week_number':'Recorded arrival week',
           'agent':'Agent ID (0 if missing)', 'company':'Company ID (0 if missing)',
           'arrival_date_year':'Arrival year', 'arrival_date_month':'Arrival month',
           'arrival_date_day_of_month':'Arrival day', 'lead_time':'Lead time (days)',
@@ -60,6 +62,8 @@ histograms = {}
 for field, limit in [('lead_time',365),('total_nights',20),('total_guests',10)]:
     hist, edges = np.histogram(train[field].dropna().clip(upper=limit), bins=min(34,limit+1), range=(0,limit+1))
     histograms[field] = (limit, [round(100*int(v)/hist.max(),2) for v in hist])
+# Keep temporary fits on disk so the worker only needs one forest in RAM.
+runs = TemporaryDirectory(prefix='hotelsense-')
 trained = {}
 train_lock = Lock()
 
@@ -87,13 +91,36 @@ def choice(field, choices, default):
     return value
 
 
-@lru_cache(maxsize=5)
-def load_model(name):
-    if name == 'Naive Bayes':
-        name = 'Gaussian NB'
-    model = joblib.load(root / 'models' / (name.replace(' ','_')+'.joblib'))
-    if name in ['Random Forest','XGBoost']:
+def load_forest(path):
+    # joblib's compressed format cannot be memory mapped. Expand it on the
+    # worker's temporary disk so the OS can reclaim pages while loading trees.
+    raw = Path(runs.name) / 'forest.joblib'
+    try:
+        decoder = zlib.decompressobj()
+        with path.open('rb') as source, raw.open('wb') as target:
+            while chunk := source.read(65536):
+                target.write(decoder.decompress(chunk))
+            target.write(decoder.flush())
+        return joblib.load(raw, mmap_mode='r')
+    finally:
+        raw.unlink(missing_ok=True)
+
+
+# Calls run under train_lock. Release the previous fit before loading a new one.
+active = {}
+
+
+def load_model(name, source='saved'):
+    key = (name, source)
+    if key in active:
+        return active[key]
+    active.clear()
+    filename = name.replace('Naive Bayes', 'Gaussian NB').replace(' ', '_') + '.joblib'
+    path = root / 'models' / filename if source == 'saved' else trained[key]
+    model = load_forest(path) if name == 'Random Forest' and os.getenv('RENDER') else joblib.load(path)
+    if name == 'XGBoost':
         model.named_steps['model'].set_params(n_jobs=1)
+    active[key] = model
     return model
 
 
@@ -117,14 +144,21 @@ def parse_booking(form):
                 if not value.isascii() or not value.isdigit() or len(value) > 4:
                     raise ValueError('Enter whole numbers for the booking counts.')
                 value = int(value)
-                if value > maximum[field] or (field == 'arrival_date_week_number' and value < 1):
+                if value > maximum[field]:
                     raise ValueError('A count exceeds the range used in this study.')
             booking[field] = value
     try:
-        date(booking['arrival_date_year'], list(month_name).index(booking['arrival_date_month']),
+        arrival = date(booking['arrival_date_year'], list(month_name).index(booking['arrival_date_month']),
              booking['arrival_date_day_of_month'])
     except ValueError:
         raise ValueError('Select a valid calendar date.') from None
+    booked = arrival - timedelta(days=booking['lead_time'])
+    origin = date(2013, 1, 1)
+    # Weeks start on Sunday and January 1 belongs to week one.
+    jan1 = date(arrival.year, 1, 1)
+    booking['arrival_date_week_number'] = ((arrival - jan1).days + (jan1.weekday() + 1) % 7) // 7 + 1
+    booking.update(booking_day=(booked - origin).days, weekday=booked.weekday(),
+                   arrival_day=(arrival - origin).days, arrival_weekday=arrival.weekday())
     booking['total_guests'] = booking['adults'] + booking['children'] + booking['babies']
     booking['total_nights'] = booking['stays_in_week_nights'] + booking['stays_in_weekend_nights']
     if booking['total_guests'] == 0 or (pd.isna(booking['children']) and booking['adults']+booking['babies']==0):
@@ -192,19 +226,24 @@ def training():
     source = 'saved'
     if request.method == 'POST':
         action = choice('action',['train','load'],'load')
-        if action == 'load':
-            load_model(name)
-            message = f'{name} loaded from the saved study. It was trained on all {len(train):,} training bookings.'
-        elif not train_lock.acquire(blocking=False):
-            message = 'A training run is already in progress. Try again when it finishes.'
+        if not train_lock.acquire(blocking=False):
+            message = 'A model is in use. Try again shortly.'
         else:
             try:
-                start = perf_counter()
-                pipeline = clone(load_model(name))
-                pipeline.fit(selected[features], selected.is_canceled)
-                trained[name,key] = pipeline
-                source = key
-                message = f'{name} trained on {len(selected):,} rows in {perf_counter()-start:.1f} seconds.'
+                if action == 'load':
+                    load_model(name)
+                    message = f'{name} loaded from the saved study. It was trained on all {len(train):,} training bookings.'
+                else:
+                    start = perf_counter()
+                    pipeline = clone(load_model(name))
+                    active.clear()
+                    pipeline.fit(selected[features], selected.is_canceled)
+                    dest = Path(runs.name) / f'{name}-{key}.joblib'
+                    joblib.dump(pipeline, dest, compress=3)
+                    trained[name,key] = dest
+                    del pipeline
+                    source = key
+                    message = f'{name} trained on {len(selected):,} rows in {perf_counter()-start:.1f} seconds.'
             finally:
                 train_lock.release()
     return render_template('training.html', model=name, key=key, sizes={k:len(subset(train,k)) for k in datasets},
@@ -225,21 +264,28 @@ def prediction():
     number, row = sample_row()
     error = result = None
     if source!='saved' and (name,source) not in trained:
-        error = 'This training run is no longer in memory. Train it again or run the saved model.'
+        error = 'This training run is no longer available. Train it again or run the saved model.'
         source = 'saved'
+    elif request.method == 'POST' and not train_lock.acquire(blocking=False):
+        error = 'A model is in use. Try again shortly.'
     elif request.method == 'POST':
         try:
             row = parse_booking(request.form)
-            pipeline = load_model(name) if source=='saved' else trained[name,source]
+            pipeline = load_model(name, source)
             frame = pd.DataFrame([row],columns=features)
             label = int(pipeline.predict(frame)[0])
             value = float(pipeline.decision_function(frame)[0]) if name=='SVM' else float(pipeline.predict_proba(frame)[0,1])
-            result = {'label':'Canceled' if label else 'Kept','value':value}
+            result = {'label':'Canceled' if label else 'Kept','value':value,
+                      'booked':date(2013, 1, 1) + timedelta(days=row['booking_day']),
+                      'threshold':getattr(pipeline.named_steps['model'], 'threshold', None)}
+            del pipeline
         except ValueError as exc:
             error = str(exc)
             for field in features:
                 if field in request.form:
                     row[field] = request.form[field]
+        finally:
+            train_lock.release()
     return render_template('prediction.html', model=name, row=row, source=source, groups=groups, sample=number,
                            labels=labels, options=options, error=error, result=result, maximum=maximum,
                            available=[{'model':m,'key':k,'title':datasets[k]} for m,k in list(trained)])

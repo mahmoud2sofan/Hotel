@@ -3,8 +3,9 @@
 <div class="columns"><section><h2>Top twelve inputs</h2><p>Share of total impurity reduction across the fitted trees.</p><div class="ranking">
 {% for _,x in ranked.iterrows() %}<div><span>{{x.feature.split('__')[-1].replace('_',' ')}}</span><span class="bar"><i style="width:{{x.importance*100/ranked.importance.max()}}%"></i></span><b>{{'%.2f%%'|format(x.importance*100)}}</b></div>{% endfor %}</div></section>
 <section class="prose"><h2>What stands out?</h2>
-<h3>Lead time</h3><p>How far ahead a room was booked accounted for 13.71% of the forest’s importance. The model can split bookings into groups with different lead times.</p>
-<h3>Daily rate</h3><p>The recorded average daily rate ranked third. It may reflect later changes to a reservation.</p>
-<h3>Country code PRT</h3><p>This is one category indicator for Portugal. It can reflect the mix of customers and sales channels at the two hotels.</p>
+<h3>Lead time</h3><p>The strongest input was how many days passed between booking and arrival. It separates last-minute stays from early bookings.</p>
+<h3>Country code PRT</h3><p>This indicator identifies Portugal as the recorded country. It may reflect the mix of customers and booking channels at these hotels.</p>
+<h3>Booking day</h3><p>We subtract lead time from the arrival date. The model can then distinguish bookings made at different points in the year.</p>
+<h3>Special requests</h3><p>This count includes requests such as a high floor. Guests may add requests after booking.</p>
 <div class="note">{{icon('info',18)}}<span>Related features can share importance. The ranking does not establish a cause or show the direction of an effect.</span></div></section></div>
 {% endblock %}

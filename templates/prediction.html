@@ -1,5 +1,5 @@
 {% extends 'base.html' %}{% block content %}
-<div class="page-title"><div><h1>Cancellation prediction</h1><p>Edit a booking, choose a classifier and run the fitted pipeline.</p></div>
+<div class="page-title"><div><h1>Cancellation prediction</h1><p>Use the special request count recorded before arrival. Requests may change after booking.</p></div>
 <a class="btn" href="/?sample={{sample}}">Browse bookings</a></div>
 <form method="post" id="predict">
 <input type="hidden" name="sample" value="{{sample}}">
@@ -9,7 +9,7 @@
 {% for col in fields %}<label>{{labels.get(col,col.replace('_',' ').capitalize())}}
 {% if col in options %}<select name="{{col}}">{% for value in options[col] %}<option value="{{value}}" {% if row[col]|string==value|string %}selected{% endif %}>{{ ('Yes' if value else 'No') if col=='is_repeated_guest' else value }}</option>{% endfor %}</select>
 {% elif col=='adr' %}<input type="number" name="adr" value="{{row.adr}}" min="0" max="1000" step="any" required>
-{% else %}<input type="number" name="{{col}}" value="{{row[col]|int if row[col]==row[col] and row[col]!='' else ''}}" min="{{1 if col in ['arrival_date_day_of_month','arrival_date_week_number'] else 0}}" max="{{maximum[col]}}" {% if col!='children' %}required{% else %}placeholder="Unknown"{% endif %}>{% endif %}
+{% else %}<input type="number" name="{{col}}" value="{{row[col]|int if row[col]==row[col] and row[col]!='' else ''}}" min="{{1 if col=='arrival_date_day_of_month' else 0}}" max="{{maximum[col]}}" {% if col!='children' %}required{% else %}placeholder="Unknown"{% endif %}>{% endif %}
 </label>{% endfor %}</div></fieldset>{% endfor %}
 </div><aside class="predict-panel"><h2>Prediction</h2>
 <label>Classifier<select name="model" id="predict-model">{{model_options(model)}}</select></label>
@@ -17,13 +17,13 @@
 {% for a in available %}<option data-owner="{{a.model}}" value="{{a.key}}" {% if a.model!=model %}hidden disabled{% elif source==a.key %}selected{% endif %}>Retrained · {{a.title}}</option>{% endfor %}</select></label>
 <div id="outcome" role="status">
 {% if error %}<p class="error">{{error}}</p>{% elif result %}
-<div class="output"><span>{{model}} predicts</span><strong>{{result.label}}</strong>
+<div class="output"><small>Booked {{result.booked.strftime('%a, %d %b %Y')}} · Arrival week {{row.arrival_date_week_number}}</small><span>{{model}} predicts</span><strong>{{result.label}}</strong>
 {% if model=='SVM' %}<p>Decision score {{'%.3f'|format(result.value)}}. A positive value favors cancellation.</p>{% else %}
 <div class="bar"><i style="width:{{100*result.value}}%"></i></div>
-<p>Cancellation score {{'%.1f%%'|format(result.value*100)}}. This estimate can be wrong.</p>{% endif %}</div>
+<p>Cancellation score {{'%.1f%%'|format(result.value*100)}}. {% if result.threshold is not none %}Cancellation cutoff {{'%.0f%%'|format(result.threshold*100)}}.{% endif %}</p>{% endif %}</div>
 {% else %}<p>Booking {{sample}} is ready. Run the model to see the predicted class.</p>{% endif %}</div>
 <button class="btn primary" id="run">{{icon('scan')}}Predict cancellation</button>
 <a class="plain-link" href="/prediction?sample={{sample}}&model={{model|urlencode}}">Reset to booking {{sample}}</a>
 </aside></div></form>
-<div class="note">{{icon('info',18)}}<span>The form adds guests and nights automatically. Check the recorded week when editing dates. Leave children blank if unknown. The study uses historical dates only. The final outcome is never supplied to the model.</span></div>
+<div class="note">{{icon('info',18)}}<span>The form calculates guests, nights, booking date, weekdays and arrival week automatically. Leave children blank if unknown. The study uses historical dates only. The final outcome is never supplied to the model.</span></div>
 {% endblock %}

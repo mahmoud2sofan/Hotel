@@ -2,13 +2,13 @@
 {% block content %}
 <div class="page-title"><div><h1>Dataset</h1><p>Each row describes one reservation and whether it ended in cancellation.</p></div>
 <button class="btn" data-open="source">{{icon('database')}}{{datasets[key]}}{{icon('down',16)}}</button></div>
-<div class="columns"><section><h2>Hotel Booking Demand</h2><p>Arrivals from July 2015 to August 2017. The original file had 119,390 rows. We excluded 182 records with zero guests or outlying rates, then removed 34,999 repeated rows after feature selection.</p>
+<div class="columns"><section><h2>Hotel Booking Demand</h2><p>Arrivals from July 2015 to August 2017. The original file had 119,390 rows. We excluded 182 records with zero guests or outlying rates, then removed 34,999 repeated rows before adding request counts and date features.</p>
 <div class="stats three">{% for title,n in [('Bookings',total),('Training',n_train),('Testing',n_test)] %}<div>{{title}}<strong>{{'{:,}'.format(n)}}</strong></div>{% endfor %}</div>
 <a href="/training?data={{key}}" class="btn primary">Train on this selection</a></section>
 <section><h2>Class distribution</h2><p>{{datasets[key]}} across both partitions.</p>{{distribution(total,canceled)}}<p>Class 1 includes cancellations and no-shows. Class 0 means a completed stay.</p></section></div>
 <section class="block"><div class="row"><h2>Training preview</h2><a class="plain-link" href="{{repository}}/tree/main/data" target="_blank" rel="noopener">CSV files on GitHub</a></div>
 <div class="scroll"><table><thead><tr>{% for col in ['Hotel','Lead days','Nights','Guests','Country','Segment','Canceled'] %}<th>{{col}}</th>{% endfor %}</tr></thead>
 <tbody>{% for _,item in preview.iterrows() %}<tr>{% for val in item %}<td>{{val}}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div></section>
-<section class="block"><h2>Exploration across both hotels</h2><p>These charts come from the full preparation notebook.</p>
+<section class="block"><h2>Exploration across both hotels</h2><p>The 31 inputs include special requests, arrival and booking dates, guest history and prices. Charts cover the cleaned dataset.</p>
 <div class="plots">{{plot('distribution_lead_time','Lead time by outcome')}}{{plot('rate_arrival_date_month','Cancellations by arrival month')}}{{plot('rate_deposit_type','Cancellation rates by deposit type')}}{{plot('correlation_matrix','Numerical correlations in the cleaned data')}}</div></section>
 {% endblock %}
