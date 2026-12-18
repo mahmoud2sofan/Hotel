@@ -1,11 +1,9 @@
 {% extends 'base.html' %}{% block content %}
-<div class="page-title"><div><h1>Feature importance</h1><p>How much the selected Random Forest relied on each input when making splits.</p></div></div>
-<div class="columns"><section><h2>Top twelve inputs</h2><p>Share of total impurity reduction across the fitted trees.</p><div class="ranking">
+<div class="page-title"><div><h1>Feature importance</h1><p>The relative feature importance reported by {{best}}, the model selected on validation folds.</p></div></div>
+<div class="columns"><section><h2>Top twelve inputs</h2><p>{% if best=='XGBoost' %}Relative average gain from splits using each input.{% else %}Share of total impurity reduction across the fitted trees.{% endif %}</p><div class="ranking">
 {% for _,x in ranked.iterrows() %}<div><span>{{x.feature.split('__')[-1].replace('_',' ')}}</span><span class="bar"><i style="width:{{x.importance*100/ranked.importance.max()}}%"></i></span><b>{{'%.2f%%'|format(x.importance*100)}}</b></div>{% endfor %}</div></section>
 <section class="prose"><h2>What stands out?</h2>
-<h3>Lead time</h3><p>The strongest input was how many days passed between booking and arrival. It separates last-minute stays from early bookings.</p>
-<h3>Country code PRT</h3><p>This indicator identifies Portugal as the recorded country. It may reflect the mix of customers and booking channels at these hotels.</p>
-<h3>Booking day</h3><p>We subtract lead time from the arrival date. The model can then distinguish bookings made at different points in the year.</p>
-<h3>Special requests</h3><p>This count includes requests such as a high floor. Guests may add requests after booking.</p>
+{% for _,x in ranked.head(4).iterrows() %}<h3>{{x.feature.replace('_',' ')}}</h3><p>Relative importance {{'%.2f%%'|format(x.importance*100)}} in the selected model.</p>{% endfor %}
+{% if best=='XGBoost' %}<p>Market segment and agent indicators describe the booking channels and their associated cancellation patterns.</p>{% else %}<p>Lead time describes how early a guest booked. Booking day and country indicators may reflect seasonal and customer differences.</p>{% endif %}
 <div class="note">{{icon('info',18)}}<span>Related features can share importance. The ranking does not establish a cause or show the direction of an effect.</span></div></section></div>
 {% endblock %}

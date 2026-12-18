@@ -18,5 +18,5 @@
 <div class="stats"><div>Selected CV accuracy<strong>{{'%.2f%%'|format(100*scores.loc[n,'cv_accuracy'])}}</strong></div><div>Selected CV F1<strong>{{'%.4f'|format(scores.loc[n,'cv_f1'])}}</strong></div></div>
 <a class="plain-link" href="/evaluation?model={{n|urlencode}}">See evaluation</a></div>{% endfor %}</section></div>
 <section class="block"><h2>How the study trained the models</h2>
-<p>The notebook uses the same five stratified folds for every classifier. Each fold learns its medians, category indicators and any scaling from its own fitting rows. We also compared Random Forest decision thresholds and XGBoost class weights on these folds. The 30% test partition stays out of the search. The button above repeats one fit using the chosen settings.</p></section>
+<p>The notebook uses the same five stratified folds for every classifier. Each fold learns its medians, category indicators and any scaling from its own fitting rows. We compared Random Forest tree settings and class weights, and XGBoost class weights on these folds. The 30% test partition stays out of the search. Earlier experiments used the same test split, so it is not a new independent test. The button above repeats one fit using the chosen settings.</p></section>
 {% endblock %}
