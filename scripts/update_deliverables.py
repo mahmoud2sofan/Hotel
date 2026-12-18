@@ -77,12 +77,12 @@ ink = colors.HexColor("#17333D")
 teal = colors.HexColor("#216869")
 muted = colors.HexColor("#52666C")
 styles = getSampleStyleSheet()
-styles.add(ParagraphStyle(name="HSHeading", fontName="Helvetica-Bold", fontSize=23, leading=27, textColor=ink, spaceAfter=12))
-styles.add(ParagraphStyle(name="HSSub", fontName="Helvetica-Bold", fontSize=13, leading=17, textColor=teal, spaceBefore=10, spaceAfter=5))
-styles.add(ParagraphStyle(name="HSBody", fontName="Helvetica", fontSize=10.5, leading=15, textColor=ink, spaceAfter=7))
-styles.add(ParagraphStyle(name="HSSmall", fontName="Helvetica", fontSize=9, leading=12, textColor=muted, spaceAfter=5))
-styles.add(ParagraphStyle(name="HSCell", fontName="Helvetica", fontSize=9, leading=12, textColor=ink))
-styles.add(ParagraphStyle(name="HSCellHead", fontName="Helvetica-Bold", fontSize=9, leading=12, textColor=colors.white))
+styles.add(ParagraphStyle(name="HSHeading", fontName="Helvetica-Bold", fontSize=22, leading=25, textColor=ink, spaceAfter=8))
+styles.add(ParagraphStyle(name="HSSub", fontName="Helvetica-Bold", fontSize=12, leading=15, textColor=teal, spaceBefore=7, spaceAfter=4))
+styles.add(ParagraphStyle(name="HSBody", fontName="Helvetica", fontSize=10, leading=13, textColor=ink, spaceAfter=5))
+styles.add(ParagraphStyle(name="HSSmall", fontName="Helvetica", fontSize=8.5, leading=11, textColor=muted, spaceAfter=4))
+styles.add(ParagraphStyle(name="HSCell", fontName="Helvetica", fontSize=8.7, leading=11, textColor=ink))
+styles.add(ParagraphStyle(name="HSCellHead", fontName="Helvetica-Bold", fontSize=8.7, leading=11, textColor=colors.white))
 story = []
 def p(s, style="HSBody"):
     story.append(Paragraph(s, styles[style]))
@@ -94,10 +94,10 @@ def table(rows, widths):
     t.setStyle(TableStyle([
         ("BACKGROUND",(0,0),(-1,0),teal),("VALIGN",(0,0),(-1,-1),"TOP"),
         ("ROWBACKGROUNDS",(0,1),(-1,-1),[colors.HexColor("#F1F6F5"),colors.white]),
-        ("BOTTOMPADDING",(0,0),(-1,-1),6),("TOPPADDING",(0,0),(-1,-1),6),
+        ("BOTTOMPADDING",(0,0),(-1,-1),4),("TOPPADDING",(0,0),(-1,-1),4),
         ("LINEBELOW",(0,-1),(-1,-1),.6,colors.HexColor("#C9D8D8"))
     ]))
-    story.extend([t,Spacer(1,7)])
+    story.extend([t,Spacer(1,5)])
 def pic(buf,w,h):
     from PIL import Image as PILImage
     with PILImage.open(buf) as im:
@@ -118,7 +118,7 @@ table([["Stage","Rows","Kept","Canceled","Cancel rate"],["Original","119,390","7
 p("We removed 182 records with invalid guest counts or daily rates outside 0 to 1,000 euros. Among valid original records, 31,980 rows were exact matches; removing selected fields and preparing totals produced 3,019 further matches. We removed 34,999 matching rows in total. Without a booking ID, identical rows are not proof of identical reservations. The drop in cancellation rate is an important limitation.")
 sub("Features and exploration")
 p("We calculated total nights, total guests, booking and arrival day numbers and weekdays. The cleaned dataset has 31 input features. EDA examines missing values, target balance, cancellation rates, numeric distributions and correlations.")
-pic(figure("rate_deposit_type"),420,135)
+pic(figure("rate_deposit_type"),420,110)
 p("Cancellation rates by deposit type. Some groups are small, so these associations do not prove causation.","HSSmall")
 new()
 heading("Training the models")
@@ -147,13 +147,13 @@ p("A classifier that always predicts kept would reach about 72.16% accuracy but 
 new()
 heading("Understanding the results")
 sub("ROC curves")
-pic(figure("roc_all"),455,230)
+pic(figure("roc_all"),455,185)
 p(f"XGBoost achieved the highest ROC AUC ({dec(xgb['test_auc'])}). ROC compares true positive and false positive rates as the decision threshold varies; this does not mean that a custom cutoff was used for final classification.")
 sub("Generalization and overfitting")
 table([["Model","Train accuracy","CV accuracy","Gap (pp)"]]+[[n,pct(train_acc[n]),pct(models[n]["cv_accuracy"]),f"{(train_acc[n]-models[n]['cv_accuracy'])*100:.2f}"] for n in ["Random Forest","XGBoost"]],[135,105,105,110])
 p("The forest has a larger training-to-validation gap, suggesting stronger overfitting. XGBoost also shows a gap, but its validation score was slightly higher under our combined criterion.")
 sub("Feature importance for XGBoost")
-pic(io.BytesIO(imp_png),455,175)
+pic(io.BytesIO(imp_png),455,150)
 p("Online travel agency market segment, agent indicators and country appear among the most important encoded inputs. These are relative split-gain importances, not evidence that a feature causes cancellation.","HSSmall")
 new()
 heading("Website and limitations")
@@ -182,7 +182,7 @@ def footer(c,d):
     c.drawString(54,26,"HotelSense | Machine Learning")
     c.drawRightString(558,26,str(d.page))
 report = root/"HotelSense_Report.pdf"
-SimpleDocTemplate(str(report),pagesize=(612,792),leftMargin=54,rightMargin=54,topMargin=38,bottomMargin=52,title="HotelSense | Hotel Booking Cancellation Prediction",author="HotelSense").build(story,onFirstPage=footer,onLaterPages=footer)
+SimpleDocTemplate(str(report),pagesize=(612,792),leftMargin=54,rightMargin=54,topMargin=32,bottomMargin=47,title="HotelSense | Hotel Booking Cancellation Prediction",author="HotelSense").build(story,onFirstPage=footer,onLaterPages=footer)
 # Presentation: retain original cover and introduction (slides 1-6), update the rest.
 ppt = root/"HotelSense_Presentation.pptx"
 prs = Presentation(ppt)

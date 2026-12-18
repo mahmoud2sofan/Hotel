@@ -17,7 +17,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: Install document tools
-        run: pip install reportlab python-pptx matplotlib pandas pillow pymupdf
+        run: pip install reportlab python-pptx matplotlib pandas pillow "pymupdf<2"
       - name: Update report and presentation
         run: python scripts/update_deliverables.py
       - name: Verify rendered PDF and slide contents
@@ -31,7 +31,7 @@ jobs:
               pix=page.get_pixmap(matrix=fitz.Matrix(1,1))
               assert pix.width > 0 and pix.height > 0
               assert len(page.get_text()) > 300, i
-              print("PDF page",i+1,"characters",len(page.get_text()))
+              print("PDF page",i+1,"characters",len(page.get_text()),"heading",page.get_text().splitlines()[0])
           text=" ".join(x.get_text() for x in p)
           assert "XGBoost" in text and "84.19%" in text and "83.73%" in text
           assert "0.44" not in text and "84.08%" not in text
