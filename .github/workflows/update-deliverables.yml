@@ -1,0 +1,52 @@
+name: Update report and presentation
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/update-deliverables.yml'
+permissions:
+  contents: write
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install document tools
+        run: pip install reportlab python-pptx matplotlib pandas pillow pymupdf
+      - name: Update report and presentation
+        run: python scripts/update_deliverables.py
+      - name: Verify rendered PDF and slide contents
+        run: |
+          python - <<'PY'
+          import fitz
+          from pptx import Presentation
+          p=fitz.open("HotelSense_Report.pdf")
+          assert len(p)==5, len(p)
+          for i,page in enumerate(p):
+              pix=page.get_pixmap(matrix=fitz.Matrix(1,1))
+              assert pix.width > 0 and pix.height > 0
+              assert len(page.get_text()) > 300, i
+              print("PDF page",i+1,"characters",len(page.get_text()))
+          text=" ".join(x.get_text() for x in p)
+          assert "XGBoost" in text and "84.19%" in text and "83.73%" in text
+          assert "0.44" not in text and "84.08%" not in text
+          prs=Presentation("HotelSense_Presentation.pptx")
+          assert len(prs.slides)==16
+          for i,slide in enumerate(prs.slides):
+              for sh in slide.shapes:
+                  if i>=6:
+                      assert sh.left>=0 and sh.top>=0 and sh.left+sh.width<=prs.slide_width+1000 and sh.top+sh.height<=prs.slide_height+1000, (i+1,sh.name)
+          print("Verified 5 rendered PDF pages and 16 slides.")
+          PY
+      - name: Publish revised deliverables
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add HotelSense_Report.pdf HotelSense_Presentation.pptx
+          git diff --cached --quiet || git commit -m "Update report and presentation with verified model results"
+          git push origin HEAD:main
